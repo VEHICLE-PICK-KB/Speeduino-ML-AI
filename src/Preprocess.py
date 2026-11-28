@@ -9,7 +9,7 @@ windows = pd.read_csv(PROJECT_DIR / "data" / "keep_windows.csv")
 
 sensor_columns = [
     "RPM", "rpm/s", "MAP", "AFR", "TPS", "IAT",
-    "PW", "Advance", "Dwell", "Battery V", "Boost PSI"
+    "PW", "Advance", "Dwell", "Battery V", "Boost PSI", "DFCO"
 ]
 
 for log_name, log_windows in windows.groupby("log", sort=False):
@@ -31,9 +31,12 @@ for log_name, log_windows in windows.groupby("log", sort=False):
     cleaned["segment_id"] = (dt > 1).cumsum()
 
     cleaned = (
-        cleaned.groupby(["segment_id", "Time"], as_index=False)[sensor_columns]
-        .mean()
-    )
+    cleaned.groupby(["segment_id", "Time"], as_index=False)
+    .agg({
+        column: "max" if column == "DFCO" else "mean"
+        for column in sensor_columns
+    })
+)
 
     groups = cleaned.groupby("segment_id")
 
@@ -42,6 +45,39 @@ for log_name, log_windows in windows.groupby("log", sort=False):
 
     cleaned["rpm_rate"] = rpm_change / dt
 
+        # Verify preprocessing before saving.
+    if cleaned.empty:
+        raise ValueError(f"{log_name}: no rows remain")
+
+    inside_window = pd.Series(False, index=cleaned.index)
+    for _, window in log_windows.iterrows():
+        inside_window |= cleaned["Time"].between(
+            window["start_s"], window["end_s"]
+        )
+
+    if not inside_window.all():
+        raise ValueError(f"{log_name}: rows outside selected windows")
+
+    if not (cleaned["RPM"] > 600).all():
+        raise ValueError(f"{log_name}: invalid RPM values")
+
+    if not cleaned["DFCO"].isin([0, 1]).all():
+        raise ValueError(f"{log_name}: invalid or missing DFCO values")
+
+    if cleaned[sensor_columns].isna().any().any():
+        raise ValueError(f"{log_name}: missing sensor values")
+
+    if cleaned[sensor_columns].isin([float("inf"), float("-inf")]).any().any():
+        raise ValueError(f"{log_name}: infinite sensor values")
+
+    dt_check = cleaned.groupby("segment_id")["Time"].diff()
+    if (dt_check.dropna() <= 0).any():
+        raise ValueError(f"{log_name}: time does not increase within segment")
+
+    gap = cleaned["Time"].diff()
+    segment_changed = cleaned["segment_id"].ne(cleaned["segment_id"].shift())
+    if (segment_changed.ne(gap > 1) & gap.notna()).any():
+        raise ValueError(f"{log_name}: incorrect segmentation")
 
 
     cleaned.to_csv(

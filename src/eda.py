@@ -301,3 +301,40 @@ for _, window in pull_windows.iterrows():
 pull_windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv")
 
 print(pull_windows[["event_id", "split"]].to_string(index=False))
+
+# %%
+windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv")
+development = windows[windows["split"] == "development"]
+
+# Settings to find which limits would choose accurate sections 
+# for the realistic injection of parameters for the synthetic data.
+limits = [(40, 5), (50, 10), (60, 15), (80, 20), (100, 40)]
+results = []
+
+for _, window in development.iterrows():
+    df = pd.read_csv(DATA_DIR / window["log"])
+
+    b = (
+        (df["segment_id"] == window["segment_id"])
+        & (df["Time"] >= window["start_s"])
+        & (df["Time"] <= window["end_s"])
+    )
+    pull = df[b]
+
+    for min_map, min_tps in limits:
+        active = (
+            (pull["MAP"] > min_map)
+            & (pull["TPS"] >= min_tps)
+        )
+
+        results.append({
+            "event": window["event_id"],
+            "MAP_limit": min_map,
+            "TPS_limit": min_tps,
+            "active_rows": active.sum(),
+            "active_percent": round(100 * active.mean(), 1)
+        })
+
+print(pd.DataFrame(results).to_string(index=False))
+
+# %%
