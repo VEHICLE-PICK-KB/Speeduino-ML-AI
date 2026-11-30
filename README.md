@@ -32,11 +32,16 @@ Any synthetic data will be identified separately, but may be included in real-da
 
 | Directory | Purpose |
 | --- | --- |
+| `data/calibration_maps/` | Baseline for certain synthetic data generator parameters, also for reference. |
 | `data/raw/` | Original logs kept locally. |
 | `data/processed/` | Converted and cleaned datasets kept locally. |
+| `data/synthetic/` | Generated data for the model |
+| `data/xlsx/` | Excel versions of csv for easier manual inspection |
+| `data/csv/` | Original csv converted from mlg |
 | `src/` | Data-preparation, analysis and model modules added as the project develops. |
 | `notebooks/` | Exploratory analysis and explanations. |
 | `reports/` | Selected figures and project findings prepared for publication. |
+| `tools/` | For handling raw data. |
 
 ## Warning
 
