@@ -1,33 +1,36 @@
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-#For reading engine maps, to make realistic synthetic scenarios
+#For reading engine maps from xml, to make realistic synthetic scenarios
 import xml.etree.ElementTree as ET
 import numpy as np
 
 
 #AI generated function for opening the tuning maps.
+# Read the tuning file and get the root element of its XML structure.
 def read_tune_maps(msq_path):
     root = ET.parse(msq_path).getroot()
 
+    # Collect constant elements by name for direct lookup.
     constants = {
         item.attrib["name"]: item
         for item in root.findall(".//{*}constant")
     }
-
+    # Convert the named constant's text to a NumPy array of numbers.
     def read_values(name):
         return np.array(
             constants[name].text.split(),
             dtype=float
         )
-
+    # Read the RPM and MAP axes.
     rpm_bins = read_values("rpmBins2")
     map_bins = read_values("mapBins1")
 
+    # Reshape ignition advance values into MAP rows and RPM columns.
     advance_table = read_values("advTable1").reshape(
         len(map_bins), len(rpm_bins)
     )
-
+    # Return ignition map data and the IAT retard curve.
     return {
         "rpm_bins": rpm_bins,
         "map_bins": map_bins,
@@ -36,7 +39,7 @@ def read_tune_maps(msq_path):
         "iat_retard": read_values("iatRetRates"),
     }
 
-#AI generated function for combining RPM-IAT with advance
+#AI generated function for combining RPM-MAP with advance
 def search_advance(tune_maps, rpm, map_kpa):
     rpm_bins = tune_maps["rpm_bins"]
     map_bins = tune_maps["map_bins"]
@@ -52,7 +55,7 @@ def search_advance(tune_maps, rpm, map_kpa):
     return float(
         np.interp(map_kpa, map_bins, advance_by_map)
     )
-#AI generated function for msq iat_retard
+#AI generated function to get iat_retard.
 def lookup_iat_retard(tune_maps, iat):
     return float(
         np.interp(
@@ -61,19 +64,23 @@ def lookup_iat_retard(tune_maps, iat):
             tune_maps["iat_retard"]
         )
     )
-
+#AI generated fuction
+#This function adjusts timing in synthetic data automatically to hold a realistic baseline according to other changes that have already been injected to the changed data.
+#Advance fault will be added separately.
 def adjust_advance_to_maps(original, changed, tune_maps):
     result = changed.copy()
     advances = []
 
     for old, new in zip(
+        # Compare corresponding rows in the original and modified pull.
         original.itertuples(index=False),
         changed.itertuples(index=False)
     ):
+        # Calculate the change in advance caused by the modified RPM and MAP.
         map_change = (
             search_advance(tune_maps, new.RPM, new.MAP) - search_advance(tune_maps, old.RPM, old.MAP)
         )
-
+        # Calculate the change in IAT-based ignition retard. Note: retard is added, so retard by 2deg means -2deg.
         retard_change = (
             lookup_iat_retard(tune_maps, new.IAT) - lookup_iat_retard(tune_maps, old.IAT)
         )
@@ -119,7 +126,7 @@ def change_operating_profile(variant, rpm_change, map_change, tune_maps):
     weight = weight.where(supported, 0.0)
 
     # Limit the requested RPM offset separately for each row.
-    # ex. an offset of -300 cannot push RPM below rpm_min.
+    # ex. an offset of -300 cannot push RPM below rpm_min, so we stay in the shared area.
     rpm_delta = np.clip(
         rpm_change, rpm_min - variant["RPM"], rpm_max - variant["RPM"]
     )
@@ -134,7 +141,7 @@ def change_operating_profile(variant, rpm_change, map_change, tune_maps):
     # Duplicate timestamps cannot support a change in the RPM offset.
     budget[np.diff(variant["Time"]) <= 0] = 0.0
 
-    #Next two loops define the smoothness of modified offset either before applying or before removal to 
+    # Next two loops define the smoothness of modified offset either before applying or before removal to 
     # avoid artificial jumps or drops in rpm for example when lifting throttle.
     # Forward pass: limit how quickly the offset magnitude can grow. 
     for i in range(1, len(magnitude)):
@@ -147,7 +154,7 @@ def change_operating_profile(variant, rpm_change, map_change, tune_maps):
     # Restore the requested direction and apply the RPM offset.
     changed["RPM"] += np.sign(rpm_change) * magnitude
     # Limit the MAP offset to the same recorded/map-supported range.
-    # MAP uses the existing time ramp, without the RPM-specific smoothing.
+    # MAP uses the existing time ramp, but not the RPM-specific smoothing.
     map_delta = np.clip(
         map_change, map_min - variant["MAP"], map_max - variant["MAP"]
     )
@@ -157,12 +164,14 @@ def change_operating_profile(variant, rpm_change, map_change, tune_maps):
 
 
 #For time variation.
+# Scale the pull duration.
 def stretch_pull(base_pull, time_scale):
     variant = base_pull.copy()
 
     elapsed = variant["Time"] - variant["Time"].iloc[0]
     variant["Time"] = elapsed * time_scale
 
+    # Recalculate RPM rate within each segment using the scaled timestamps.
     groups = variant.groupby("segment_id")
     variant["rpm_rate"] = (
         groups["RPM"].diff() / groups["Time"].diff()
@@ -180,7 +189,7 @@ def get_change_weight(variant, ramp_seconds):
         & (variant["TPS"] >= MIN_TPS)
     )
 
-
+    # Exclude fuel-cut rows from the modification conditions.
     if "DFCO" in variant:
         loaded &= variant["DFCO"] == 0
     if "PW" in variant:
@@ -192,7 +201,7 @@ def get_change_weight(variant, ramp_seconds):
         loaded.ne(loaded.shift())
         | variant["segment_id"].ne(variant["segment_id"].shift())
     )
-
+    # Identify each period and calculate elapsed time from its start.
     period_id = new_period.cumsum()
     start_time = variant["Time"].groupby(period_id).transform("first")
     elapsed = variant["Time"] - start_time
@@ -204,25 +213,25 @@ def get_change_weight(variant, ramp_seconds):
 
 
 def change_afr(variant, weight, increase):
-    changed = variant.copy() #Generate each variant change as a separate log first.
+    changed = variant.copy() #Copy each variant change as a separate log first.
     changed["AFR"] = changed["AFR"] + weight * increase
     return changed
 
 
 def change_iat(variant, increase, rise_seconds, fall_seconds):
     changed = variant.copy()
-
+    # Identify load rows and calculate time steps in each segment.
     loaded = (changed["MAP"] > MIN_MAP) & (changed["TPS"] >= MIN_TPS)
     dt = changed.groupby("segment_id")["Time"].diff().fillna(0)
-
+    # Change initialization
     level = 0.0
     previous_segment = None
     additions = []
-
+    # Go through all rows and reset between segment changes.
     for segment, seconds, active in zip(changed["segment_id"], dt, loaded):
         if segment != previous_segment:
             level = 0.0
-
+        # Increase the level under load and decrease it outside load.
         if active:
             level = min(1.0, level + seconds / rise_seconds)
         else:
@@ -234,19 +243,19 @@ def change_iat(variant, increase, rise_seconds, fall_seconds):
     changed["IAT"] = changed["IAT"] + pd.Series(additions, index=changed.index)
 
     return changed
-
-
+# AI generated function
+# Advance fault is scaled with other changes during the same time.
 def change_advance(variant, increase):
     changed = variant.copy()
-
+    # Fade the advance increase in and out near the RPM limits.
     rpm_lower = ((changed["RPM"] - ADVANCE_RPM_MIN) / ADVANCE_RPM_BLEND).clip(0, 1)
     rpm_upper = ((ADVANCE_RPM_MAX - changed["RPM"]) / ADVANCE_RPM_BLEND).clip(0, 1)
     rpm_weight = pd.concat([rpm_lower, rpm_upper], axis=1).min(axis=1)
-
+    # Fade the advance increase in and out near the MAP limits.
     map_lower = ((changed["MAP"] - ADVANCE_MAP_MIN) / ADVANCE_MAP_BLEND).clip(0, 1)
     map_upper = ((ADVANCE_MAP_MAX - changed["MAP"]) / ADVANCE_MAP_BLEND).clip(0, 1)
     map_weight = pd.concat([map_lower, map_upper], axis=1).min(axis=1)
-
+    # Combine RPM and MAP weights with the time ramp and fuel-cut restrictions.
     weight = (
     rpm_weight
     * map_weight
@@ -337,8 +346,8 @@ def validate_variant(base_pull, variant, time_scale, afr, iat, advance,
     if (rate_error.dropna() > tolerance).any():
         raise ValueError("Incorrect RPM rate")
 
-    if window["split"] != "development":
-        raise ValueError("A non-development event entered generation")
+    if window["split"] != GENERATION_SPLIT:
+        raise ValueError("Event split does not match generation mode")
 
     if (variant["split"] != window["split"]).any():
         raise ValueError("Incorrect split information")
@@ -354,15 +363,17 @@ def validate_variant(base_pull, variant, time_scale, afr, iat, advance,
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_DIR / "data"
 
-# Parameters for synthetic data
+# Parameters for generating synthetic data
 TIME_SCALES = [0.80, 0.90, 1.05, 1.10, 1.15] # Factors from the supplied synthetic.py.
 RAMP_SECONDS = 1.0 #Defines the change speed towards the maximum change.
 #For defining when or if the change should be injected. 
 MIN_MAP = 40.0 
 MIN_TPS = 5.0
+
 #IAT logic
 IAT_RISE_SECONDS = 5.0
 IAT_FALL_SECONDS = 15.0
+
 ADVANCE_RPM_MIN = 2000.0
 ADVANCE_RPM_MAX = 4500.0
 ADVANCE_MAP_MIN = 40.0
@@ -370,7 +381,7 @@ ADVANCE_MAP_MAX = 180.0
 ADVANCE_RPM_BLEND = 300.0
 ADVANCE_MAP_BLEND = 10.0
 
-# Name, RPM change, MAP change
+# Name, RPM change, MAP change Profiles, where scenarios are applied.
 OPERATING_PROFILES = [
     ("original", 0.0, 0.0),
     ("lower_rpm", -300.0, 0.0),
@@ -386,11 +397,16 @@ SCENARIOS = [
     ("afr_plus_0.5", 0.5, 0.0, 0.0),
     ("afr_plus_1.0", 1.0, 0.0, 0.0),
     ("afr_plus_2.0", 2.0, 0.0, 0.0),
+    ("afr_plus_3.0", 3.0, 0.0, 0.0),
+    ("afr_plus_4.0", 4.0, 0.0, 0.0),
     ("iat_plus_5", 0.0, 5.0, 0.0),
     ("iat_plus_10", 0.0, 10.0, 0.0),
+    ("iat_plus_35", 0.0, 35.0, 0.0),
     ("advance_plus_2", 0.0, 0.0, 2.0),
     ("advance_plus_4", 0.0, 0.0, 4.0),
     ("combined", 1.0, 5.0, 2.0),
+    ("combined_strong", 3.0, 35.0, 2.0),
+    ("combined_severe", 4.0, 40.0, 4.0),
 ]
 #For printing only
 REVIEW_SCENARIOS = [
@@ -400,19 +416,32 @@ REVIEW_SCENARIOS = [
     "combined"
 ]
 
+# Choose "development" or "test".
+GENERATION_SPLIT = "test"
+
+OUTPUT_FOLDERS = {
+    "development": "map_scenarios_v3",
+    "test": "map_scenarios_test",
+}
+
 
 def main():
     tune_maps = read_tune_maps(DATA_DIR / "calibration_maps" / "CurrentTune.msq")
     pull_windows = pd.read_csv(DATA_DIR / "pull_windows.csv")
-    development = pull_windows[pull_windows["split"] == "development"]
+    development = pull_windows[
+    pull_windows["split"] == GENERATION_SPLIT
+]
     print(development[["event_id", "start_s", "end_s"]])
 
-    output_dir = DATA_DIR / "synthetic" / "map_scenarios_v2"
+    output_dir = (
+    DATA_DIR / "synthetic" / OUTPUT_FOLDERS[GENERATION_SPLIT]
+    )
+    output_dir.mkdir(parents=True, exist_ok=False)
     saved_files = []
 
     for _, window in development.iterrows():
         df = pd.read_csv(DATA_DIR / "processed" / window["log"])
-
+        #Crop the wanted pull from the source log.
         b = (
             (df["segment_id"] == window["segment_id"])
             & (df["Time"] >= window["start_s"])
@@ -420,11 +449,13 @@ def main():
         )
         base_pull = df[b].copy()
         if base_pull.empty:
-            #Make sure that an empty array is not submitted
+            #Stop if the pull contains no data.
             raise ValueError(f"No measurements for {window['event_id']}")
 
         print(f"Base: {window['event_id']}, rows: {len(base_pull)}")
 
+
+        # Generate each operating profile from the same time scaled pull.
         for time_scale in TIME_SCALES:
             stretched = stretch_pull(base_pull, time_scale)
 
@@ -438,14 +469,14 @@ def main():
                 )
 
                 weight = get_change_weight(profile_base, RAMP_SECONDS)
-
+                # Start each scenario from the profile baseline and apply AFR and IAT changes.
                 for scenario, afr, iat, advance in SCENARIOS:
                     variant = change_afr(profile_base, weight, afr)
                     variant = change_iat(
                         variant, iat, IAT_RISE_SECONDS, IAT_FALL_SECONDS
                     )
 
-                    # Account for added IAT before injecting the timing fault.
+                    # Adjust advance s for added IAT before injecting the timing fault.
                     variant = adjust_advance_to_maps(
                         profile_base, variant, tune_maps
                     )
@@ -462,12 +493,12 @@ def main():
                     injected = (difference.abs() > 1e-9).any(axis=1)
                     if has_change and not injected.any():
                         continue
-
+                    #Variant id.
                     variant_id = (
                         f"{window['event_id']}_stretch_{time_scale:.2f}_"
                         f"{profile_name}_{scenario}"
                         
-                    )
+                    ) #Identification data, not given to the model.
 
                     variant["source_log"] = window["log"]
                     variant["source_event"] = window["event_id"]
@@ -494,7 +525,7 @@ def main():
                     variant["source_start_s"] = window["start_s"]
                     variant["source_end_s"] = window["end_s"]
 
-                    # Recorded rpm/s is stale after cleaning and time scaling.
+                    # Remove the recorded RPM rate and calculate it again from the modified data.
                     variant = variant.drop(columns=["rpm/s"], errors="ignore")
                     
                     groups = variant.groupby("segment_id")
@@ -546,7 +577,7 @@ def main():
 
 if __name__ == "__main__":
     main()
-#Test for lookup functions
+#Tests for lookup functions
 #tune_maps = read_tune_maps(r"C:\Users\matia\Desktop\UWASA\Applied Machine Learning\Speeduino_ML_AI\data\calibration_maps\CurrentTune.msq")
 #print("2300 rpm / 140 kPa:", search_advance(tune_maps, 2300, 140))
 #print("2300 rpm / 160 kPa:", search_advance(tune_maps, 2300, 160))

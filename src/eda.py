@@ -25,7 +25,7 @@ def main():
         # Calculate the time difference between rows to identify gaps and unwanted values (0, negative, etc.)
         # Used later for cleaning the data and for summaries. 
         dt = df["Time"].diff()
-        # Drop time = 0 or NaN
+        # Select existing timestamps for calculating the log's duration. Remove invalid times.
         b = df["Time"].isna()
         valid_time = df["Time"][~b]
 
@@ -34,11 +34,11 @@ def main():
             "Log": path.name,
             "Rows": df.shape[0],
             "Columns": df.shape[1],
-            "Duration (s)": valid_time.iloc[-1] - valid_time.iloc[0], #Negative index starts at the end of the data.
+            "Duration (s)": valid_time.iloc[-1] - valid_time.iloc[0], #Negative index starts at the end of the data. Not actual duration, because gaps are included
             "Missing values": df.isna().sum().sum(), #Any missing value cell.
             "Repeated time": (dt == 0).sum(), #Difference between 2 stamps is 0, meaning repeated time.
             "Backward time": (dt < 0).sum(), #Very rare, but reveals problems with the data itself or other markings / issues.
-            "Gaps > 1 s": (dt > 1).sum(), #If the logger works correctly, this shouldn't get any hits.
+            "Gaps > 1 s": (dt > 1).sum(), #If the logger has worked correctly, this shouldn't get any hits before preprocession. Otherwise there might have been disconnections, resets etc.
             "Largest gap (s)": dt.max(), #See above.
             "RPM = 0 rows": (df["RPM"] == 0).sum(), # Possibly for shutdowns, but can also be signal disturbance.
             "RPM = 0 (%)": (df["RPM"] == 0).mean() * 100, #Helps to filter data and see if there are useless logs where engine is mostly not running.
@@ -69,18 +69,20 @@ if __name__ == "__main__":
 #plt.show()
 
 # %%
+#For data distribution exploring
 log_name = "night.csv"
 df = pd.read_csv(DATA_DIR / log_name)
 
 sensors = df[["RPM", "MAP", "AFR"]] #New DataFrame with only the sensors we want to plot first.
 stats = sensors.describe()
 print(stats.round(2))
-
+#Histograms for visualization
 sensors.hist(bins=30, figsize=(10, 6))
 plt.tight_layout()
 plt.show()
 
 # %%
+#Another exploration with more columns.
 frames = []
 sensor_columns = [
     "RPM", "rpm/s", "MAP", "AFR", "TPS", "IAT",
@@ -100,17 +102,19 @@ plt.tight_layout()
 plt.show() #histograms for better data visualization
 
 # %%
+#Some unnatural values were present, so they need to be checked
 print(all_sensors["Boost PSI"].max()) #Inspecting unnatural max boost value.
 # %%
 
 # %%
+#Locating true max boost values with identified MAP for the maximun load.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
     b = df["MAP"] > 180
   #Locating the max boost values
     if b.any():
         print(f"\nLog: {path.name}")
-        print(df.loc[b, ["Time", "RPM", "MAP", "Boost PSI", "TPS"]])
+        print(df.loc[b, ["Time", "RPM", "MAP", "Boost PSI", "TPS"]]) #Other values also for reference
 
 # %%
 inspection_frames = []
@@ -125,7 +129,7 @@ for path in sorted(DATA_DIR.glob("*.csv")):
 inspection = pd.concat(inspection_frames, ignore_index=True)
 
 for sensor in sensor_columns:
-    columns = ["source_log", "Time", sensor, "RPM", "MAP"] # RPM and map value is added to have more perspective of the min and max values.
+    columns = ["source_log", "Time", sensor, "RPM", "MAP"] # RPM and map value is added to have more perspective of the min and max values if they are realistic or fake.
     columns = list(dict.fromkeys(columns))
 
     print(f"\nLargest values: {sensor}")
@@ -139,6 +143,7 @@ for sensor in sensor_columns:
 # %%
 #For locating rpm = 0 rows, to be removed because of inaccurate measurement.
 #Second run after the csv files have been cleaned, to make sure that no rpm 0 lines are left.
+#For syncloss events after engine shutdowns have been cleared.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
 
@@ -151,8 +156,8 @@ for path in sorted(DATA_DIR.glob("*.csv")):
     print(f"RPM = 0: {zero_count} ({zero_percent:.2f} %)")
 
 # %%
-#For removing repeating time stamps
-#value will be an average of the two.
+#For counting repeating time stamps
+#Future value will be an average of the two.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
 
@@ -163,21 +168,24 @@ for path in sorted(DATA_DIR.glob("*.csv")):
     print(f"Extra rows with the same timestamp: {duplicate_count}")
 
 # %%
+#For checking the remaining margins for cranking and shutdown for deletion later on.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
 
     b = df["RPM"] < 600
 
     print(f"\nLog: {path.name}")
-    print(f"RPM below 700: {b.sum()}")
-    print(df.loc[b, ["Time", "RPM", "MAP", "Battery V"]].head(10))
+    print(f"RPM below 600: {b.sum()}")
+    print(df.loc[b, ["Time", "RPM", "MAP", "Battery V"]].head(10)) #Context to identify the case.
 
 # %%
+#Check if the cleaned logs correspond to preprocessing goals.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
     print(f"{path.name}: min RPM = {df['RPM'].min()}")
 
 # %%
+# Inspect time differences in each segment to check inegrity.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
 
@@ -187,6 +195,7 @@ for path in sorted(DATA_DIR.glob("*.csv")):
     print(dt.describe().round(3))
 
 # %%
+#For rpm related constants, primarily serched for rpm/s.
 df = pd.read_csv(
     r"C:\Users\matia\Desktop\UWASA\Applied Machine Learning\Speeduino_ML_AI\data\csv\05092026wires.csv"
 )
@@ -195,6 +204,7 @@ print([column for column in df.columns if "rpm" in column.lower()])
 
 
 # %%
+#Checking for unnatural rpm change speed.
 df = pd.read_csv(DATA_DIR / "misfire_driving 2.csv")
 
 b = (df["Time"] >= 18.3) & (df["Time"] <= 19.1)
@@ -206,6 +216,7 @@ print(
 
 
 # %%
+#Self calculated change speed for comparison with the logged value to inspect possible affection of already filtered syncloss (rpm = 0) event in log.
 df = pd.read_csv(DATA_DIR / "misfire_driving 2.csv")
 
 groups = df.groupby("segment_id")
@@ -223,6 +234,7 @@ print(
 )
 
 # %%
+# Inspect the recalculated rpm_rate saved by preprocessing in the selected time window.
 df = pd.read_csv(DATA_DIR / "misfire_driving 2.csv")
 
 b = (df["Time"] >= 18.3) & (df["Time"] <= 19.1)
@@ -233,6 +245,7 @@ print(
 )
 
 # %%
+#Count if there is any rpm rates missing.
 for path in sorted(DATA_DIR.glob("*.csv")):
     df = pd.read_csv(path)
 
@@ -262,7 +275,7 @@ print(pd.DataFrame(rows).to_string(index=False))
 
 
 # %%
-#Analyzing night.csv, since it is the only real log that contains more diverse driving data.
+#Analyzing night.csv by segments, since it is the only real log that contains more diverse driving data, to locate heavier accelerations etc..
 df = pd.read_csv(DATA_DIR / "night.csv")
 
 for segment_id, segment in df.groupby("segment_id"):
@@ -277,8 +290,8 @@ for segment_id, segment in df.groupby("segment_id"):
     plt.tight_layout()
     plt.show()
 # %%
-#this block is for checking the data from the marked sections to see that the cropping was correct.
-pull_windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv")
+# This block is for checking the data from the marked sections to see that the cropping was correct for different pulls.
+pull_windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv") # Contains the rules for cropping different pulls.
 df = pd.read_csv(DATA_DIR / "night.csv")
 
 for _, window in pull_windows.iterrows():
@@ -297,7 +310,7 @@ for _, window in pull_windows.iterrows():
     )
 
 # %%
-#Pull event categorization test
+#Pull event categorization check, for different model datasets, train, validation and test.
 pull_windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv")
 
 print(pull_windows[["event_id", "split"]].to_string(index=False))
@@ -306,7 +319,7 @@ print(pull_windows[["event_id", "split"]].to_string(index=False))
 windows = pd.read_csv(DATA_DIR.parent / "pull_windows.csv")
 development = windows[windows["split"] == "development"]
 
-# Settings to find which limits would choose accurate sections 
+# Settings to find which limits would choose accurate and sufficient amount of sections 
 # for the realistic injection of parameters for the synthetic data.
 limits = [(40, 5), (50, 10), (60, 15), (80, 20), (100, 40)]
 results = []

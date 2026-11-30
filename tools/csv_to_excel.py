@@ -3,16 +3,18 @@
 Example (run from tools):
     python csv_to_excel.py ../data/csv --output ../data/Speeduino_logs.xlsx
 Requires: pip install openpyxl
-Original CSV files are only read. No sorting, deduplication or resampling occurs.
+Original CSV files are only read. No sorting, deduplication or resampling.
 """
-import argparse  #Standard library for csv, saving and paths.
+#Standard libraries for csv, args, saving and paths.
+import argparse  
 import csv
 import math
 import re
 import tempfile
 from pathlib import Path
 
-from openpyxl import Workbook #Excel generation.
+#Excel generation.
+from openpyxl import Workbook 
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -20,10 +22,11 @@ from openpyxl.utils import get_column_letter
 #Cleaning filenames for sheets.
 def sheet_name(stem, used):
     """Excel names allow at most 31 characters and must be unique."""
-    base = re.sub(r"[\\/*?:\[\]]", "_", stem).strip("'") or "Log"
-    name = base[:31]
-    index = 2
-    while name.casefold() in used:
+    base = re.sub(r"[\\/*?:\[\]]", "_", stem).strip("'") or "Log" # Replace not allowed marks and remowe quotes, if error, placeholder is Log.
+    name = base[:31] #Length
+    index = 2 #If multiple filenames are same, number accordinlgy.
+    #Chekc if the name has been used already.
+    while name.casefold() in used: 
         suffix = f"_{index}"
         name = base[:31 - len(suffix)] + suffix
         index += 1
@@ -77,15 +80,17 @@ def convert_folder(input_dir, output, overwrite=False):
                     raise ValueError(f"Missing/empty column names: {source.name}")
                 if len(header) > 16384:
                     raise ValueError(f"Too many columns for Excel: {source.name}")
-                if len(header) != 50:
+                if len(header) != 50: #Only a note for checking if the column amount deviates.
                     print(f"NOTE: {source.name} has {len(header)} columns (expected 50 for current logs)")
                 #Create sheet, freeze header and time section.
                 sheet = workbook.create_sheet(sheet_name(source.stem, used))
                 sheet.freeze_panes = "B2"
                 #For more easy reading.
                 for number, name in enumerate(header, 1):
+                    # Set column widths from header lengths. Limited to 14–28.
                     sheet.column_dimensions[get_column_letter(number)].width = min(28, max(14, len(name) + 2))
                 cells = []
+                #Header row.
                 for name in header:
                     cell = WriteOnlyCell(sheet, value=name)
                     cell.font = Font(bold=True, color="FFFFFF")
@@ -93,15 +98,18 @@ def convert_folder(input_dir, output, overwrite=False):
                     cells.append(cell)
                 sheet.append(cells)
                 count = 0
+                #Read measurement rows and check their size
                 for line, row in enumerate(reader, 2):
                     if len(row) != len(header):
                         raise ValueError(f"{source.name}, line {line}: wrong column count")
                     if count >= 1048575:
                         raise ValueError(f"Too many rows for one Excel sheet: {source.name}")
-                    #Again numeric value. No chance for Excel to convert to text or date. 
+                    #Convert values to numbers or empty cells before writing the row.
+                    #Again numeric value. No chance for Excel to convert to text or date.
                     sheet.append([numeric_value(value, source, line, header[col])
                                   for col, value in enumerate(row)])
                     count += 1
+                #Enable filtering options
                 sheet.auto_filter.ref = f"A1:{get_column_letter(len(header))}{count + 1}"
                 counts.append((source.name, sheet.title, count))
                 print(f"{source.name} -> {sheet.title}: {count:,} rows")
@@ -109,9 +117,9 @@ def convert_folder(input_dir, output, overwrite=False):
 
 
         # Save to a temporary file before replacing the final workbook.
-        # Always close the workbook and remove any leftover temporary output.
+        # Always close the workbook and remove any leftover output.
         output.parent.mkdir(parents=True, exist_ok=True)
-        # Publish only after the entire workbook has been written successfully.
+        # Publish only after the entire workbook is ready.
         with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".xlsx", delete=False) as handle:
             temporary = Path(handle.name)
         workbook.save(temporary)
