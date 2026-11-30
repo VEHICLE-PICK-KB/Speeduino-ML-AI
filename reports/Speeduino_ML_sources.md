@@ -212,154 +212,154 @@ These references explain software behaviour.
 - **Recorded dates:** 29 Nov 2026.
 - **Status:** Reference supplied, exact APIs to check before use.
 
-### pandas documentation
+### DOC-009 —pandas documentation
 
 - **URL:** https://pandas.pydata.org/docs/
 - **Use:** CSV reading, DataFrames, missing values, indexing and summaries.
 - **Recorded dates:** 22 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.plot
+### DOC-010 — DataFrame.plot
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.plot.html
 - **Use:** Time-series plots.
 - **Recorded dates:** 22 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### Matplotlib documentation
+### DOC-011 — Matplotlib documentation
 
 - **URL:** https://matplotlib.org/stable/
 - **Use:** Displaying, formatting and saving figures.
 - **Recorded dates:** 22 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### Pyplot reference
+### DOC-012 — Pyplot reference
 
 - **URL:** https://matplotlib.org/stable/api/pyplot_summary.html
 - **Use:** Pyplot functions.
 - **Recorded dates:** 22 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### Series.diff
+### DOC-013 — Series.diff
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.Series.diff.html
 - **Use:** Time differences
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### Series.cumsum
+### DOC-014 — Series.cumsum
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.Series.cumsum.html
 - **Use:** Segment numbering
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.groupby
+### DOC-015 — DataFrame.groupby
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html
 - **Use:** Grouping by file or segment grouping measurements by segment and timestamp
 - **Recorded dates:** 23 Nov 2026; 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pandas.concat
+### DOC-016 — pandas.concat
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.concat.html
 - **Use:** Combining tables for EDA
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.describe
+### DOC-017 — DataFrame.describe
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.describe.html
 - **Use:** Counts, mean, standard deviation and quantiles
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.hist
+### DOC-018 — DataFrame.hist
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.hist.html
 - **Use:** Histograms, bins and layout
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.loc
+### DOC-019 — DataFrame.loc
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html
 - **Use:** Selecting review rows and columns
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.nlargest
+### DOC-020 — DataFrame.nlargest
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.nlargest.html
 - **Use:** Largest measurement rows
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### DataFrame.nsmallest
+### DOC-021 — DataFrame.nsmallest
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.nsmallest.html
 - **Use:** Smallest measurement rows
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pyplot.tight_layout
+### DOC-022 — pyplot.tight_layout
 
 - **URL:** https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.tight_layout.html
 - **Use:** Plot spacing
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### dict.fromkeys
+### DOC-023 — dict.fromkeys
 
 - **URL:** https://docs.python.org/3/library/stdtypes.html#dict.fromkeys
 - **Use:** Removing repeated names from a column list
 - **Recorded dates:** 23 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pandas DataFrame.iloc
+### DOC-024 — pandas DataFrame.iloc
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.iloc.html
 - **Use:** Selecting a row by its integer position, iloc[0] selects the first matching event definition
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pandas SeriesGroupBy.diff
+### DOC-025 — pandas SeriesGroupBy.diff
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.api.typing.SeriesGroupBy.diff.html
 - **Use:** Consecutive differences within each segment
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### scipy.stats.normaltest
+### DOC-026 — scipy.stats.normaltest
 
 - **URL:** https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.normaltest.html
 - **Use:** D'Agostino-Pearson normality test using skewness and kurtosis
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pandas DataFrame.duplicated
+### DOC-027 — pandas DataFrame.duplicated
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.duplicated.html
 - **Use:** Counting additional rows with equal segment and time
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### pandas DataFrame.to_csv
+### DOC-028 — pandas DataFrame.to_csv
 
 - **URL:** https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html
 - **Use:** Saving processed data and variations without a DataFrame index
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### matplotlib.pyplot.subplots
+### DOC-029 — matplotlib.pyplot.subplots
 
 - **URL:** https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.subplots.html
 - **Use:** Figure and axes creation, shared time axis
 - **Recorded dates:** 26–27 Nov 2026.
 - **Status:** Recorded implementation reference.
 
-### Python zip
+### DOC-030 — Python zip
 
 - **URL:** https://docs.python.org/3/library/functions.html#zip
 - **Use:** Pairing axes with sensor names in the plotting loop
@@ -390,12 +390,10 @@ These references explain software behaviour.
 
 ## 8. Checks to complete when writing
 
-1. Select the sources actually needed for each claim, assign final IEEE numbers in order of first citation.
+1. Select the sources actually needed for each claim.
 2. Recheck exact passages, printed versus PDF page numbers, editions and experimental conditions before quoting or making claims.
 3. Keep source findings, interpretations and project choices clearly separate. Software documentation supports implementation behaviour, engine studies support the physical relationships actually examined.
 4. Verify incomplete textbook bibliographic details and full-text access where needed.
-5. Use saved local software versions rather than the version displayed by live documentation.
-6. Use project results as original experimental evidence.
 
 ## 9. New-source entry template
 
