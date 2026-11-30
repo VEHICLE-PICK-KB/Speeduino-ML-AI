@@ -14,7 +14,7 @@ Is the prediction accurate and can it be trusted?
 
 Inputs include engine speed, manifold absolute pressure, intake-air temperature, coolant temperature, air–fuel ratio, and ignition advance. The available channels, units, and sampling characteristics will be recorded after inspecting the source logs.
 
-These channels describe operating conditions. They do not provide confirmed knock measurements. Any domain-informed risk index must be described as a heuristic indicator, rather than a measured knock probability. Clusters describe similarities in the recorded data and require separate interpretation in terms of engine behavior.
+These channels describe operating conditions. They do not provide confirmed knock measurements. Any domain-informed risk index must be described as a heuristic indicator, rather than a measured knock probability.
 
 ## Execution
 
