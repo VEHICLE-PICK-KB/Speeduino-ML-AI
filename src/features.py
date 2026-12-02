@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest import result
 
 import numpy as np
 import pandas as pd
@@ -56,8 +57,21 @@ def add_temporal_features(df):
     result = result.sort_values(
         group_columns + ["Time"], kind="stable"
     ).reset_index(drop=True)
+    
+    #Fixed small data leak.
     # Calculate time steps within each group.
-    groups = result.groupby(group_columns, sort=False)
+    # Restart history when the source event or split changes.
+    # Keep separate background periods apart as well.
+    history_columns = group_columns + ["source_event", "split"]
+
+    new_period = result[history_columns].ne(
+        result[history_columns].shift()
+    ).any(axis=1)
+
+    history_period = new_period.cumsum()
+    groups = result.groupby(history_period, sort=False)
+
+
     dt = groups["Time"].diff()
     valid_dt = dt.where(dt > 1e-6)
 
