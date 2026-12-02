@@ -9,6 +9,7 @@ The project focuses on offline data: preparing log data, examining sensor data, 
 Can machine learning model(s) identify engine operating conditions associated with elevated knock risk from standalone ECU's sensor data?
 What model is suitable for the task?
 Is the prediction accurate and can it be trusted?
+Two different models will be compared and adjusted if needed.
 
 ## Data and interpretation
 
