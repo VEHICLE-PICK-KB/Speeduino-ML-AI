@@ -13,7 +13,7 @@ Two different models will be compared and adjusted if needed.
 
 ## Data and interpretation
 
-Inputs include engine speed, manifold absolute pressure, intake-air temperature, coolant temperature, air–fuel ratio, and ignition advance. The available channels, units, and sampling characteristics will be recorded after inspecting the source logs.
+Inputs include engine speed, manifold absolute pressure, intake-air temperature, coolant temperature, air–fuel ratio, and ignition advance. The available channels, units, and sampling characteristics will be decided after inspecting the source logs.
 
 These channels describe operating conditions. They do not provide confirmed knock measurements. Any domain-informed risk index must be described as a heuristic indicator, rather than a measured knock probability.
 
