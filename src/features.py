@@ -34,7 +34,7 @@ def add_risk_labels(df, tune_maps):
     result["risk_afr"] = loaded & (result["AFR"] >= RISK_AFR)
     result["risk_iat"] = loaded & (result["IAT"] >= RISK_IAT)
     result["risk_advance"] = loaded & (
-        result["Advance"] - map_advance >= RISK_ADVANCE_OFFSET - 1e-6
+        result["Advance"] - map_advance >= RISK_ADVANCE_OFFSET - 1e-6 # 1e-6 present small error margim.
     )
     # Set the risk label to 1 if any risk condition is true, else 0.
     result["risk_label"] = (
@@ -186,6 +186,7 @@ def split_data(model_data):
         development["group_id"] != validation_group
     ].copy()
     # Check that training and validation contain both classes and share no source events.
+    #AI generated checks
     if train.empty or validation.empty:
         raise ValueError("Training or validation data is empty")
 
