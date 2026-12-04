@@ -49,6 +49,7 @@ for log_name, log_windows in windows.groupby("log", sort=False):
     cleaned["rpm_rate"] = rpm_change / dt
 
     # Verify preprocessing structure before saving.
+    #AI generated checks.
     if cleaned.empty:
         raise ValueError(f"{log_name}: no rows remain")
 
