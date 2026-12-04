@@ -181,7 +181,7 @@ def stretch_pull(base_pull, time_scale):
 
     return variant
 
-
+#AI generated function
 def get_change_weight(variant, ramp_seconds):
     # Apply changes only when both conditions are true.
     loaded = (
@@ -217,7 +217,7 @@ def change_afr(variant, weight, increase):
     changed["AFR"] = changed["AFR"] + weight * increase
     return changed
 
-
+#AI generated function
 def change_iat(variant, increase, rise_seconds, fall_seconds):
     changed = variant.copy()
     # Identify load rows and calculate time steps in each segment.
@@ -487,6 +487,7 @@ def main():
                     # Check if the scenario requests any sensor changes.
                     # Mark rows where sensor change is applied.
                     # Skip not changed sensor scenarios. Keep time variations.
+                    # AI generated implementation
                     has_change = any(value != 0 for value in [afr, iat, advance])
                     sensor_columns = ["AFR", "IAT", "Advance"]
                     difference = variant[sensor_columns] - profile_base[sensor_columns]
