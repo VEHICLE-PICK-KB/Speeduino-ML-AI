@@ -1,7 +1,7 @@
 from pathlib import Path  #File paths
 import struct  # Binary handling, ex. bytes to numbers
 import pandas as pd #Data handling, csv.
-
+#All the definitions and specs can be found from the MLG file structure documentation.
 #Dict for field types: key is the type code, value is a 
 #tuple of ("struct format character", size in bytes (number)). 
 #Transofrm the type codes to usable format.
@@ -40,7 +40,7 @@ def parse_mlg(path):
     offset += 6 #Move offste past the identifier
     if magic != "MLVLG":
         raise ValueError("Not an MLVLG file")
-    #Mlg version. > means Big-endian. Marking byte first.
+    #Mlg version. ">" means Big-endian. Marking byte first.
     version = struct.unpack_from(">H", data, offset)[0]
     offset += 2
     #Timestamp (unused).
