@@ -19,6 +19,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+#AI generated function.
 #Cleaning filenames for sheets.
 def sheet_name(stem, used):
     """Excel names allow at most 31 characters and must be unique."""
@@ -32,7 +33,7 @@ def sheet_name(stem, used):
         index += 1
     used.add(name.casefold())
     return name
-
+#AI generated function.
 #Convert csv text to numbers, missing values become empty.
 def numeric_value(text, source, line, column):
     # float() reads decimal points regardless of Windows/Excel locale.
@@ -50,7 +51,7 @@ def numeric_value(text, source, line, column):
         raise ValueError(f"{source.name}, line {line}: non-finite value {text!r}")
     #Return numeric value, avoiding excel automatic type conversions.
     return value
-
+#AI generated function.
 #Main workflow, convert a folder of CSV files into one XLSX workbook.
 def convert_folder(input_dir, output, overwrite=False):
     input_dir, output = Path(input_dir), Path(output)
@@ -64,7 +65,7 @@ def convert_folder(input_dir, output, overwrite=False):
         raise ValueError("Output filename must end in .xlsx")
     if output.exists() and not overwrite:
         raise FileExistsError(f"Output already exists: {output}. Use --overwrite to replace it.")
-
+    #AI generated function.
     # Streaming avoids keeping all 17 logs in memory at once.
     workbook = Workbook(write_only=True)
     used = set()
