@@ -1,7 +1,7 @@
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-
+#Experimental version
 def stretch_pull(base_pull, time_scale):
     variant = base_pull.copy()
 
