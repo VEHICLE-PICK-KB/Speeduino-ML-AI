@@ -34,7 +34,7 @@ def create_models():
             LogisticRegression(max_iter=1000, class_weight="balanced") # Allow 1000 optimization cycles, Balanced weight gives more weight to the less general class.
         ),
         "random_forest": RandomForestClassifier(
-            n_estimators=100, # Train 100 decision trees.
+            n_estimators=100, # Train 100 decision trees. More trees may reduce the overfitting of an individual tree.
             max_depth=6, # Limits the depth of the trees, meaning limit the complexity of rules and small differences.
             min_samples_leaf=5, # Each leaf has at least 5 samples.
             class_weight="balanced", # More weight to theless general class
